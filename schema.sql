@@ -88,6 +88,22 @@ CREATE TABLE follow_ups (
 
 CREATE INDEX idx_follow_ups_order_id ON follow_ups (order_id);
 
+CREATE TABLE reviews (
+  id VARCHAR(80) PRIMARY KEY,
+  order_id VARCHAR(80) NOT NULL,
+  rating INTEGER NOT NULL,
+  content TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_reviews_order
+    FOREIGN KEY (order_id) REFERENCES orders (id),
+  CONSTRAINT ck_reviews_rating
+    CHECK (rating BETWEEN 1 AND 5),
+  CONSTRAINT uq_reviews_order
+    UNIQUE (order_id)
+);
+
+CREATE INDEX idx_reviews_order_id ON reviews (order_id);
+
 INSERT INTO service_packages (id, name, price, duration, includes) VALUES
   ('basic', '基础送别', 980.00, '半日', '遗体接送,单独火化,基础骨灰盒,影像留存'),
   ('comfort', '温情告别', 1680.00, '1日', '上门接送,告别间布置,单独火化,纪念相框,爪印留念'),

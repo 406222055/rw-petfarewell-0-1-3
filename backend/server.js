@@ -86,7 +86,8 @@ const defaultStore = {
       content: '已确认上门时间，提醒家属准备常用毯子和照片。',
       createdAt: '2026-06-12T11:00:00.000Z'
     }
-  ]
+  ],
+  reviews: []
 };
 
 const statusLabels = {
@@ -169,6 +170,7 @@ function buildOrderView(store, order) {
   const servicePackage = servicePackages.find(item => item.id === order.packageId);
   const payments = store.payments.filter(item => item.orderId === order.id);
   const followUps = store.followUps.filter(item => item.orderId === order.id);
+  const review = store.reviews.find(item => item.orderId === order.id) || null;
 
   return {
     ...order,
@@ -178,6 +180,7 @@ function buildOrderView(store, order) {
     package: servicePackage,
     payments,
     followUps,
+    review,
     balance: Math.max(0, order.amount - order.paidAmount)
   };
 }
@@ -337,6 +340,35 @@ function addFollowUp(store, orderId, payload) {
   return buildOrderView(store, order);
 }
 
+function addReview(store, orderId, payload) {
+  const order = store.orders.find(item => item.id === orderId);
+  if (!order) {
+    throw new Error('订单不存在');
+  }
+  if (order.status !== 'completed') {
+    throw new Error('只有已完成的订单才能评价');
+  }
+  const existingIndex = store.reviews.findIndex(item => item.orderId === orderId);
+  if (existingIndex !== -1) {
+    throw new Error('该订单已提交过评价');
+  }
+  const rating = Number(payload.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error('评分必须是 1-5 之间的整数');
+  }
+  const content = String(payload.content || '').trim();
+  const review = {
+    id: `rev-${randomUUID()}`,
+    orderId,
+    rating,
+    content,
+    createdAt: new Date().toISOString()
+  };
+  store.reviews.push(review);
+  order.updatedAt = new Date().toISOString();
+  return buildOrderView(store, order);
+}
+
 function serveStatic(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const pathname = url.pathname === '/' ? '/index.html' : url.pathname;
@@ -409,6 +441,14 @@ async function route(req, res) {
     const followMatch = url.pathname.match(/^\/api\/orders\/([^/]+)\/follow-ups$/);
     if (method === 'POST' && followMatch) {
       const order = addFollowUp(store, followMatch[1], await readBody(req));
+      writeStore(store);
+      sendJson(res, 201, order);
+      return;
+    }
+
+    const reviewMatch = url.pathname.match(/^\/api\/orders\/([^/]+)\/reviews$/);
+    if (method === 'POST' && reviewMatch) {
+      const order = addReview(store, reviewMatch[1], await readBody(req));
       writeStore(store);
       sendJson(res, 201, order);
       return;

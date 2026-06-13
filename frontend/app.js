@@ -51,6 +51,16 @@ function escapeHtml(value) {
     .replace(/'/g, '&#039;');
 }
 
+function renderStars(rating, readonly = true) {
+  const stars = [];
+  for (let i = 1; i <= 5; i++) {
+    const filled = i <= rating ? 'filled' : '';
+    stars.push(`<span class="star ${filled}" data-value="${i}">★</span>`);
+  }
+  const cls = readonly ? 'star-rating readonly' : 'star-rating';
+  return `<span class="${cls}">${stars.join('')}</span>`;
+}
+
 async function request(url, options = {}) {
   const response = await fetch(url, {
     headers: { 'Content-Type': 'application/json' },
@@ -112,6 +122,38 @@ function renderOrders() {
       ? latestFollow.map(item => `<li>${escapeHtml(item.content)}<br><small>${formatDateTime(item.createdAt)}</small></li>`).join('')
       : '<li>还没有关怀或交接记录</li>';
 
+    const isCompleted = order.status === 'completed';
+    const hasReview = !!order.review;
+    const needsReview = isCompleted && !hasReview;
+
+    let statusBadge = `<span class="pill">${escapeHtml(order.statusLabel)}</span>`;
+    if (needsReview) {
+      statusBadge = `<span class="pill warn-pill">${escapeHtml(order.statusLabel)} · 待评价</span>`;
+    } else if (hasReview) {
+      statusBadge = `<span class="pill success-pill">${escapeHtml(order.statusLabel)} · 已评价</span>`;
+    }
+
+    let reviewSection = '';
+    if (hasReview) {
+      reviewSection = `
+        <div class="review-section">
+          <div class="review-header">
+            <div class="review-rating">
+              <span>${renderStars(order.review.rating)}</span>
+              <span style="font-size:13px;color:var(--muted);">${order.review.rating} 星</span>
+            </div>
+            <span style="font-size:12px;color:var(--muted);">${formatDateTime(order.review.createdAt)}</span>
+          </div>
+          ${order.review.content ? `<p class="review-content">${escapeHtml(order.review.content)}</p>` : ''}
+        </div>
+      `;
+    }
+
+    let reviewAction = '';
+    if (needsReview) {
+      reviewAction = `<button class="primary-btn" data-action="review" data-id="${order.id}" style="background:#f5a623;">★ 录入评价</button>`;
+    }
+
     return `
       <article class="order-card">
         <div class="order-main">
@@ -127,15 +169,17 @@ function renderOrders() {
           <div class="money">
             <strong>${money.format(order.amount)}</strong>
             <span>已收 ${money.format(order.paidAmount)} / 待收 ${money.format(order.balance)}</span>
-            <span class="pill">${escapeHtml(order.statusLabel)}</span>
+            ${statusBadge}
           </div>
         </div>
         <div class="meta">${packageIncludes}</div>
         <ul class="timeline">${followHtml}</ul>
+        ${reviewSection}
         <div class="card-actions">
           <button class="primary-btn" data-action="status" data-id="${order.id}">推进状态</button>
           <button data-action="payment" data-id="${order.id}">记录收款</button>
           <button data-action="follow" data-id="${order.id}">关怀跟进</button>
+          ${reviewAction}
         </div>
       </article>
     `;
@@ -167,6 +211,8 @@ async function handleOrderSubmit(event) {
     els.formMessage.textContent = error.message;
   }
 }
+
+let reviewRating = 0;
 
 function openDialog(type, orderId) {
   state.actionType = type;
@@ -228,7 +274,61 @@ function openDialog(type, orderId) {
     `;
   }
 
+  if (type === 'review') {
+    reviewRating = 0;
+    els.dialogTitle.textContent = `服务评价 · ${order.pet.name}`;
+    els.dialogBody.innerHTML = `
+      <div class="rating-input">
+        <label>服务评分 <span style="color:#f5a623;">*</span></label>
+        <div class="star-rating" id="starRating">
+          ${[1,2,3,4,5].map(i => `<span class="star" data-value="${i}" style="font-size:28px;cursor:pointer;">★</span>`).join('')}
+        </div>
+        <input type="hidden" name="rating" value="" />
+        <p id="ratingHint" style="margin:0;color:var(--muted);font-size:13px;">请点击星星进行评分（1-5 星）</p>
+      </div>
+      <label>
+        文字留言
+        <textarea name="content" rows="4" placeholder="记录家属的反馈意见、建议或表扬（选填）"></textarea>
+      </label>
+    `;
+    setTimeout(bindStarRating, 0);
+  }
+
   els.dialog.showModal();
+}
+
+function bindStarRating() {
+  const container = document.querySelector('#starRating');
+  if (!container) return;
+  const stars = container.querySelectorAll('.star');
+  const hiddenInput = document.querySelector('input[name="rating"]');
+  const hint = document.querySelector('#ratingHint');
+
+  const labels = ['非常不满意', '不满意', '一般', '满意', '非常满意'];
+
+  function setRating(value) {
+    reviewRating = value;
+    hiddenInput.value = value;
+    stars.forEach((star, index) => {
+      star.style.color = index < value ? '#f5a623' : '#ddd';
+    });
+    hint.textContent = `${value} 星 · ${labels[value - 1]}`;
+    hint.style.color = 'var(--ink)';
+  }
+
+  stars.forEach((star, index) => {
+    star.addEventListener('click', () => setRating(index + 1));
+    star.addEventListener('mouseenter', () => {
+      stars.forEach((s, i) => {
+        s.style.color = i <= index ? '#f5a623' : '#ddd';
+      });
+    });
+    star.addEventListener('mouseleave', () => {
+      stars.forEach((s, i) => {
+        s.style.color = i < reviewRating ? '#f5a623' : '#ddd';
+      });
+    });
+  });
 }
 
 async function handleDialogSubmit(event) {
@@ -238,12 +338,30 @@ async function handleDialogSubmit(event) {
   const payload = formPayload(els.actionForm);
   const id = state.activeOrderId;
   const type = state.actionType;
-  const url = type === 'status'
-    ? `/api/orders/${id}/status`
-    : type === 'payment'
-      ? `/api/orders/${id}/payments`
-      : `/api/orders/${id}/follow-ups`;
-  const method = type === 'status' ? 'PATCH' : 'POST';
+
+  if (type === 'review') {
+    const rating = Number(payload.rating);
+    if (!rating || rating < 1 || rating > 5) {
+      alert('请选择 1-5 星的服务评分');
+      return;
+    }
+  }
+
+  let url;
+  let method;
+  if (type === 'status') {
+    url = `/api/orders/${id}/status`;
+    method = 'PATCH';
+  } else if (type === 'payment') {
+    url = `/api/orders/${id}/payments`;
+    method = 'POST';
+  } else if (type === 'review') {
+    url = `/api/orders/${id}/reviews`;
+    method = 'POST';
+  } else {
+    url = `/api/orders/${id}/follow-ups`;
+    method = 'POST';
+  }
 
   try {
     await request(url, { method, body: JSON.stringify(payload) });

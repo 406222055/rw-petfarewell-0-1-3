@@ -13,6 +13,20 @@
       "phone": "13900000002",
       "address": "武侯区桐梓林",
       "note": ""
+    },
+    {
+      "id": "cus-test-001",
+      "name": "张先生",
+      "phone": "13900000003",
+      "address": "高新区天府大道",
+      "note": ""
+    },
+    {
+      "id": "cus-no-review-001",
+      "name": "李女士",
+      "phone": "13900000004",
+      "address": "青羊区宽窄巷子",
+      "note": ""
     }
   ],
   "pets": [
@@ -33,6 +47,24 @@
       "breed": "柯基",
       "age": "11岁",
       "weight": "12kg"
+    },
+    {
+      "id": "pet-test-001",
+      "customerId": "cus-test-001",
+      "name": "旺财",
+      "species": "狗",
+      "breed": "金毛",
+      "age": "8岁",
+      "weight": "28kg"
+    },
+    {
+      "id": "pet-no-review-001",
+      "customerId": "cus-no-review-001",
+      "name": "咪咪",
+      "species": "猫",
+      "breed": "布偶",
+      "age": "6岁",
+      "weight": "4kg"
     }
   ],
   "orders": [
@@ -44,11 +76,11 @@
       "appointmentAt": "2026-06-13T17:00",
       "pickupMethod": "上门接送",
       "ceremonyRoom": "静安告别间",
-      "status": "scheduled",
+      "status": "completed",
       "amount": 1680,
       "paidAmount": 500,
       "createdAt": "2026-06-12T10:00:00.000Z",
-      "updatedAt": "2026-06-12T10:00:00.000Z"
+      "updatedAt": "2026-06-13T03:20:53.144Z"
     },
     {
       "id": "ord-0af4dc8c-2942-4f26-8453-308dc72c9286",
@@ -58,11 +90,39 @@
       "appointmentAt": "2026-06-14T09:30",
       "pickupMethod": "上门接送",
       "ceremonyRoom": "松云告别间",
-      "status": "scheduled",
+      "status": "completed",
       "amount": 980,
       "paidAmount": 300,
       "createdAt": "2026-06-12T13:56:19.297Z",
-      "updatedAt": "2026-06-12T13:56:19.297Z"
+      "updatedAt": "2026-06-13T03:27:49.622Z"
+    },
+    {
+      "id": "ord-test-001",
+      "customerId": "cus-test-001",
+      "petId": "pet-test-001",
+      "packageId": "memorial",
+      "appointmentAt": "2026-06-12T10:00",
+      "pickupMethod": "上门接送",
+      "ceremonyRoom": "清云告别间",
+      "status": "completed",
+      "amount": 2680,
+      "paidAmount": 2680,
+      "createdAt": "2026-06-11T09:00:00.000Z",
+      "updatedAt": "2026-06-13T04:22:11.283Z"
+    },
+    {
+      "id": "ord-no-review-001",
+      "customerId": "cus-no-review-001",
+      "petId": "pet-no-review-001",
+      "packageId": "comfort",
+      "appointmentAt": "2026-06-11T14:00",
+      "pickupMethod": "到店送别",
+      "ceremonyRoom": "怀恩告别间",
+      "status": "completed",
+      "amount": 1680,
+      "paidAmount": 1680,
+      "createdAt": "2026-06-10T10:00:00.000Z",
+      "updatedAt": "2026-06-11T18:30:00.000Z"
     }
   ],
   "payments": [
@@ -81,6 +141,22 @@
       "method": "支付宝",
       "paidAt": "2026-06-12T13:56:19.297Z",
       "note": "预约收款"
+    },
+    {
+      "id": "pay-test-001",
+      "orderId": "ord-test-001",
+      "amount": 2680,
+      "method": "银行卡",
+      "paidAt": "2026-06-12T16:00:00.000Z",
+      "note": "服务全款"
+    },
+    {
+      "id": "pay-no-review-001",
+      "orderId": "ord-no-review-001",
+      "amount": 1680,
+      "method": "微信",
+      "paidAt": "2026-06-10T10:30:00.000Z",
+      "note": "服务全款"
     }
   ],
   "followUps": [
@@ -97,6 +173,43 @@
       "type": "care",
       "content": "家属希望保留爪印并安排上午接送。",
       "createdAt": "2026-06-12T13:56:19.297Z"
+    },
+    {
+      "id": "fol-test-001",
+      "orderId": "ord-test-001",
+      "type": "care",
+      "content": "家属已确认纪念仪式流程，服务已圆满完成。",
+      "createdAt": "2026-06-12T16:00:00.000Z"
+    },
+    {
+      "id": "fol-no-review-001",
+      "orderId": "ord-no-review-001",
+      "type": "care",
+      "content": "家属到店送别，服务已完成，骨灰已交付。",
+      "createdAt": "2026-06-11T18:30:00.000Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rev-0752d91b-746f-4a0d-af66-efd26918bbf4",
+      "orderId": "ord-001",
+      "rating": 5,
+      "content": "服务非常专业细心，整个过程都很尊重家属的感受，告别仪式办得很好，谢谢你们。",
+      "createdAt": "2026-06-13T03:20:53.144Z"
+    },
+    {
+      "id": "rev-8df43ec5-1666-4e5f-ab96-eafeb72f6d0f",
+      "orderId": "ord-0af4dc8c-2942-4f26-8453-308dc72c9286",
+      "rating": 4,
+      "content": "服务态度很好，沟通及时，家属很满意。",
+      "createdAt": "2026-06-13T03:27:49.622Z"
+    },
+    {
+      "id": "rev-fd57d341-e7bb-4504-9235-6edc4d9b3209",
+      "orderId": "ord-test-001",
+      "rating": 5,
+      "content": "服务非常周到，仪式感很强，让家属感受到了尊重和温暖，非常感谢！",
+      "createdAt": "2026-06-13T04:22:11.283Z"
     }
   ]
 }
